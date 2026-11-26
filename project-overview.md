@@ -58,34 +58,36 @@ Architecture
 
 Lyricove is designed around three independent systems.
 
-mermaid
+
+## System Architecture
+
+```mermaid
 flowchart TD
     A["Music Providers"] --> B["Provider Service"]
     B --> C["Track Detection"]
     C --> D["Lyrics Service"]
     D --> E["Lyrics Synchronisation"]
     E --> F["Widget Engine"]
+
     F --> G["Mobile"]
     F --> H["Desktop"]
     F --> I["Web"]
+```
 
-Music Providers
-
+### Music Providers
 Responsible for identifying currently playing tracks and retrieving playback information where permitted.
 
-Lyrics Engine
-
+### Lyrics Engine
 Responsible for matching songs with timestamped lyrics and synchronising them with playback.
 
-Widget Engine
-
+### Widget Engine
 Responsible for displaying lyrics across supported platforms.
 
-Project Structure
+
+## Project Structure
 
 The planned repository structure uses a monorepo approach.
 
-text
 lyricove/
 ├── apps/
 │   ├── web/
@@ -95,24 +97,24 @@ lyricove/
 │   │       └── styles/
 │   │
 │   └── mobile/
-│       ├── app/
-│       ├── components/
-│       ├── hooks/
-│       ├── services/
-│       └── assets/
+│       └── app/
+│           ├── components/
+│           ├── hooks/
+│           ├── services/
+│           └── assets/
 │
 ├── packages/
-│   ├── shared/
-│   │   ├── types/
-│   │   └── utils/
-│   │
-│   └── api/
+│   └── shared/
+│       ├── types/
+│       ├── utils/
+│       └── api/
 │
 ├── .env.example
 ├── .gitignore
 ├── LICENSE
 ├── package.json
 └── README.md
+
 
 Development Roadmap
 Establish project architecture.
