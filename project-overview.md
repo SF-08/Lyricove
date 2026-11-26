@@ -84,12 +84,16 @@ Responsible for matching songs with timestamped lyrics and synchronising them wi
 Responsible for displaying lyrics across supported platforms.
 
 
+
 ## Project Structure
 
 The planned repository structure uses a monorepo approach.
 
+```text
 lyricove/
+│
 ├── apps/
+│   │
 │   ├── web/
 │   │   └── src/
 │   │       ├── app/
@@ -97,13 +101,14 @@ lyricove/
 │   │       └── styles/
 │   │
 │   └── mobile/
-│       └── app/
-│           ├── components/
-│           ├── hooks/
-│           ├── services/
-│           └── assets/
+│       ├── app/
+│       ├── components/
+│       ├── hooks/
+│       ├── services/
+│       └── assets/
 │
 ├── packages/
+│   │
 │   └── shared/
 │       ├── types/
 │       ├── utils/
@@ -114,6 +119,8 @@ lyricove/
 ├── LICENSE
 ├── package.json
 └── README.md
+```
+
 
 
 Development Roadmap
