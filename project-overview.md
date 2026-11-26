@@ -85,39 +85,85 @@ Responsible for displaying lyrics across supported platforms.
 
 
 
+
 ## Project Structure
 
-The planned repository structure uses a monorepo approach.
+The project uses a structured repository layout, separating application routes, reusable components, services, hooks, shared utilities and configuration.
 
 ```text
-lyricove/
+Lyricove/
 │
-├── apps/
-│   │
-│   ├── web/
-│   │   └── src/
-│   │       ├── app/
-│   │       ├── components/
-│   │       └── styles/
-│   │
-│   └── mobile/
-│       ├── app/
-│       ├── components/
-│       ├── hooks/
-│       ├── services/
-│       └── assets/
+├── public/
+│   ├── images/
+│   │   └── og-image.png
+│   ├── apple-touch-icon.png
+│   ├── favicon.ico
+│   ├── logo-dark.svg
+│   ├── logo-light.svg
+│   └── logo.svg
 │
-├── packages/
+├── src/
+│   ├── app/
+│   │   ├── api/
+│   │   ├── auth/
+│   │   ├── dashboard/
+│   │   ├── settings/
+│   │   ├── error.tsx
+│   │   ├── favicon.ico
+│   │   ├── globals.css
+│   │   ├── layout.tsx
+│   │   ├── loading.tsx
+│   │   ├── not-found.tsx
+│   │   └── page.tsx
 │   │
-│   └── shared/
-│       ├── types/
-│       ├── utils/
-│       └── api/
+│   ├── components/
+│   │   ├── layout/
+│   │   ├── lyrics/
+│   │   ├── music/
+│   │   └── ui/
+│   │
+│   ├── config/
+│   │   └── site.ts
+│   │
+│   ├── hooks/
+│   │   ├── use-current-track.ts
+│   │   ├── use-lyrics.ts
+│   │   ├── use-playback.ts
+│   │   └── use-settings.ts
+│   │
+│   ├── lib/
+│   │   ├── api.ts
+│   │   ├── constants.ts
+│   │   ├── format-time.ts
+│   │   └── utils.ts
+│   │
+│   ├── services/
+│   │   └── providers/
+│   │       ├── auth/
+│   │       ├── lyrics/
+│   │       │   ├── lyrics-matcher.ts
+│   │       │   ├── lyrics-service.ts
+│   │       │   └── lyrics-sync.ts
+│   │       ├── apple-provider.ts
+│   │       ├── local-audio-provider.ts
+│   │       ├── provider-interface.ts
+│   │       └── spotify-provider.ts
+│   │
+│   ├── styles/
+│   │   └── animations.css
+│   │
+│   └── types/
+│       ├── lyrics.ts
+│       ├── music.ts
+│       ├── settings.ts
+│       └── user.ts
 │
 ├── .env.example
+├── .gitattributes
 ├── .gitignore
+├── docs.txt
 ├── LICENSE
-├── package.json
+├── project-overview.md
 └── README.md
 ```
 
