@@ -1,74 +1,92 @@
-Lyricove — Project Overview
+Lyricove
 
-Tagline: Live lyrics, always in view.
+<p align="center">
+<strong>Live lyrics, always in view.</strong>
+<br />
+A modern, cross-platform lyrics companion that brings your music to life.
+</p>
 
-Project: Lyricove
-Type: Real-time music lyrics widget application
-Platforms: Web, iOS, Android and desktop (planned)
-Language: TypeScript / TSX
+<p align="center">
+<img src="https://img.shields.io/badge/Status-In%20Development-orange?style=flat-square" alt="Status: In Development" />
+<img src="https://img.shields.io/badge/TypeScript-Ready-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" />
+<img src="https://img.shields.io/badge/Platform-Cross--Platform-blueviolet?style=flat-square" alt="Cross Platform" />
+<img src="https://img.shields.io/badge/License-Proprietary-red?style=flat-square" alt="Proprietary License" />
+</p>
 
-1. Project Vision
+About
 
-Lyricove is an application that displays song lyrics in real time while users listen to music.
+Lyricove is a cross-platform music lyrics application designed to display song lyrics in real time while you listen.
 
-The goal is to make lyrics accessible through beautiful, minimal widgets on mobile devices and desktops.
+Whether you're using a desktop or mobile device, Lyricove aims to keep your favourite lyrics accessible through beautiful, minimal and customisable widgets.
 
-Core experience:
+Every word. Every beat. Right there.
 
-Display currently playing song lyrics.
-Synchronise lyrics with playback.
-Highlight lyrics as the song progresses.
-Support multiple music providers where permitted.
-Provide customisable widgets.
-Offer a clean, modern interface.
-2. Branding
-
-App name: Lyricove
-
-Short description: Live lyrics, always in view.
-
-Longer description:
-
-Lyricove brings your favourite song lyrics to life, displaying them in real time through beautiful, always-accessible widgets on mobile and desktop.
-
-Tagline: Every word. Every beat. Right there.
-
-The name is a working brand choice. Trademark, domain and app-store availability still need checking.
-
-3. Technology Stack
-Web application
+Features
+Features are planned and subject to provider capabilities and platform limitations.
+🎵 Live Lyrics — Follow song lyrics as music plays.
+✨ Real-Time Synchronisation — Highlight lyrics according to playback position.
+📱 Mobile Widgets — Keep lyrics accessible from your home screen.
+🖥️ Desktop Widgets — Display lyrics directly on your desktop.
+🎨 Customisation — Personalise the appearance of your lyrics.
+🔌 Music Integrations — Designed for multiple music provider integrations.
+🌙 Modern Interface — Clean, minimal and intuitive design.
+Platforms
+Platform	Technology	Status
+Web	Next.js / React	Planned
+iOS	React Native	Planned
+Android	React Native	Planned
+iOS Widgets	Swift / WidgetKit	Planned
+Android Widgets	Kotlin	Planned
+Desktop	To be determined	Planned
+Technology Stack
+Frontend
 Next.js
 React
-TypeScript
-TSX
-Mobile application
 React Native
 TypeScript
-TSX
-Xcode for iOS development
-Android Studio for Android development
-Native functionality
-Swift / WidgetKit for iOS home-screen widgets.
-Kotlin / Android App Widgets for Android home-screen widgets.
-Potential backend
-Next.js API routes or a separate backend.
-Supabase or PostgreSQL for database functionality.
-Authentication system for user accounts.
-Development tools
-Visual Studio Code
+Native Development
+Xcode
+Android Studio
+Swift / WidgetKit
+Kotlin / Android App Widgets
+Backend & Infrastructure
+Supabase / PostgreSQL (under consideration)
+Next.js API routes or a dedicated backend
+OAuth authentication
 Git and GitHub
-Apple iOS Simulator
-Android Emulator
+Architecture
 
-Architecture decision: React Native without Expo is an option for maximum direct native control. Expo is not mandatory, but can also support native integrations.
+Lyricove is designed around three independent systems.
 
-4. Repository Structure
+mermaid
+flowchart TD
+    A["Music Providers"] --> B["Provider Service"]
+    B --> C["Track Detection"]
+    C --> D["Lyrics Service"]
+    D --> E["Lyrics Synchronisation"]
+    E --> F["Widget Engine"]
+    F --> G["Mobile"]
+    F --> H["Desktop"]
+    F --> I["Web"]
 
-Recommended monorepo structure:
+Music Providers
+
+Responsible for identifying currently playing tracks and retrieving playback information where permitted.
+
+Lyrics Engine
+
+Responsible for matching songs with timestamped lyrics and synchronising them with playback.
+
+Widget Engine
+
+Responsible for displaying lyrics across supported platforms.
+
+Project Structure
+
+The planned repository structure uses a monorepo approach.
 
 text
 lyricove/
-│
 ├── apps/
 │   ├── web/
 │   │   └── src/
@@ -78,18 +96,10 @@ lyricove/
 │   │
 │   └── mobile/
 │       ├── app/
-│       │   ├── (tabs)/
-│       │   │   ├── index.tsx
-│       │   │   ├── library.tsx
-│       │   │   └── settings.tsx
-│       │   ├── _layout.tsx
-│       │   └── player.tsx
-│       │
 │       ├── components/
 │       ├── hooks/
 │       ├── services/
-│       ├── assets/
-│       └── app.json
+│       └── assets/
 │
 ├── packages/
 │   ├── shared/
@@ -104,230 +114,48 @@ lyricove/
 ├── package.json
 └── README.md
 
-5. Music Provider Integrations
+Development Roadmap
+Establish project architecture.
+Set up Next.js web application.
+Set up React Native mobile application.
+Design the Lyricove interface.
+Build the lyrics display system.
+Implement timestamped lyrics synchronisation.
+Develop music provider integrations.
+Implement authentication.
+Develop iOS widgets.
+Develop Android widgets.
+Develop desktop experience.
+Complete cross-platform testing.
+Prepare for public release.
+Getting Started
 
-Lyricove should have a provider-independent architecture.
+The project is currently in its planning and architecture stage.
 
-The application should separate music detection, lyrics retrieval and widget rendering.
+Installation instructions and development scripts will be added once the initial application structure is established.
 
-Proposed architecture
-Music provider identifies the currently playing track.
-Provider service retrieves available track and playback information.
-Lyrics service identifies matching timestamped lyrics.
-Synchronisation engine determines which lyric should be displayed.
-Widget engine renders the lyrics.
-Potential music providers
+Music & Lyrics Integrations
 
-Spotify
+Music provider integrations will be implemented subject to their respective developer policies, API permissions and commercial-use restrictions.
 
-Official Spotify Web API.
-OAuth authentication.
-Current track information where permitted.
-Playback information where permitted.
+Lyrics displayed through Lyricove will require appropriate licensing and authorised sources.
 
-Important: Spotify has restrictions on synchronising its sound recordings with lyrics or other visual media. Written clarification or permission is needed before implementing this core feature.
+Note: Spotify's developer policies restrict synchronising its sound recordings with lyrics or other visual media. Any Spotify integration must be reviewed and appropriately authorised before implementation.
 
-Apple Music
+Contributing
 
-Apple MusicKit.
-User authorisation.
-Music catalogue access.
-Playback information where supported.
+Lyricove is currently a proprietary project.
 
-The intended synchronised-lyrics functionality must be checked against Apple's applicable terms.
-
-Provider architecture
-text
-src/
-├── services/
-│   ├── providers/
-│   │   ├── provider-interface.ts
-│   │   ├── spotify-provider.ts
-│   │   ├── apple-music-provider.ts
-│   │   └── local-audio-provider.ts
-│   │
-│   ├── lyrics/
-│   │   ├── lyrics-service.ts
-│   │   ├── lyrics-matcher.ts
-│   │   └── lyrics-sync.ts
-│   │
-│   └── auth/
-│       └── oauth-service.ts
-
-
-Each provider should implement a common interface.
-
-Example track structure:
-
-ts
-export interface Track {
-  id: string;
-  title: string;
-  artist: string;
-  album?: string;
-  duration: number;
-}
-
-export interface PlaybackState {
-  isPlaying: boolean;
-  position: number;
-}
-
-6. Lyrics Engine
-
-The lyrics engine is one of the most important parts of Lyricove.
-
-It should support:
-
-Timestamped lyrics.
-LRC format.
-Line-by-line synchronisation.
-Song and artist matching.
-Playback position tracking.
-Potential future translations.
-
-Lyrics must come from appropriately licensed sources. Music API access does not automatically grant permission to reproduce song lyrics.
-
-7. Widget System
-
-Lyricove's main selling point is its widget functionality.
-
-iOS
-Native WidgetKit integration using Swift.
-Display current lyrics.
-Update widgets using supported platform refresh mechanisms.
-Android
-Native Android App Widgets using Kotlin.
-Display current lyrics.
-Update widgets using supported platform refresh mechanisms.
-Desktop
-Desktop widget or overlay.
-Potential Electron or Tauri integration.
-Customisable appearance and positioning.
-
-Note: Native widgets have platform refresh limitations. Truly continuous, word-by-word updates may require an active app or other supported native functionality.
-
-8. GitHub Repository Configuration
-.gitignore
-gitignore
-# Dependencies
-node_modules/
-.pnp
-.pnp.*
-.yarn/*
-
-# Next.js
-.next/
-out/
-
-# Production builds
-build/
-dist/
-
-# Environment variables
-.env
-.env.*
-!.env.example
-
-# Logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-pnpm-debug.log*
-
-# Testing
-coverage/
-.nyc_output/
-
-# TypeScript
-*.tsbuildinfo
-next-env.d.ts
-
-# Deployment
-.vercel/
-.netlify/
-
-# IDEs
-.idea/
-.vscode/*
-!.vscode/extensions.json
-
-# Operating systems
-.DS_Store
-Thumbs.db
-
-# Temporary files
-*.tmp
-*.temp
-.cache/
+Unauthorised copying, modification, redistribution or commercial use of this repository is not permitted.
 
 License
 
-Initial recommendation: Proprietary / All Rights Reserved.
+Copyright © 2026 Lyricove. All rights reserved.
 
-text
-Copyright (c) 2026 Lyricove. All rights reserved.
+This project is proprietary software. See the LICENSE file for details.
 
-This repository and its contents are proprietary.
-
-No part of this software may be copied, modified,
-distributed, sublicensed, or used without prior
-written permission from the copyright owner.
-
-9. Development Roadmap
-Phase 1 — Foundation
-Set up GitHub repository.
-Configure Next.js and React.
-Configure React Native.
-Establish shared TypeScript types.
-Create initial application design.
-Phase 2 — Core functionality
-Build lyrics interface.
-Develop lyrics retrieval service.
-Implement timestamped lyrics.
-Create synchronisation engine.
-Build music provider abstraction.
-Phase 3 — Integrations
-Investigate permitted music provider integrations.
-Implement account authentication.
-Connect supported music providers.
-Test track identification and playback synchronisation.
-Secure necessary lyrics licensing.
-Phase 4 — Widgets
-Develop iOS WidgetKit integration.
-Develop Android App Widget integration.
-Create desktop widget experience.
-Implement widget customisation.
-Phase 5 — Launch preparation
-Test on real iOS devices.
-Test on Android devices.
-Improve performance.
-Complete privacy and security checks.
-Prepare app-store releases.
-10. Important Technical Considerations
-Keep music provider integrations separate.
-Never expose API secrets in frontend code.
-Store authentication tokens securely.
-Use .env.example for placeholder environment variables.
-Check music provider developer terms before implementation.
-Obtain appropriate lyrics display and distribution licences.
-Do not assume a web browser can detect all device audio.
-Keep native widget functionality separate from shared React Native components.
-11. Current Project Decisions
-Area	Decision
-Product name	Lyricove
-Tagline	Live lyrics, always in view
-Web framework	Next.js
-Mobile framework	React Native
-Language	TypeScript / TSX
-iOS development	Xcode
-Android development	Android Studio
-Mobile widgets	Native integrations
-Music architecture	Provider-independent
-Lyrics format	Timestamped / LRC
-Repository	GitHub
-Licensing	Proprietary
-
-Project status: Planning and architecture stage.
-
-Overall goal: Build Lyricove into a polished, cross-platform real-time lyrics companion for music listeners.
+<p align="center">
+<strong>Lyricove</strong>
+<br />
+Every word. Every beat. Right there.
+</p>
