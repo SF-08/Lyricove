@@ -53,8 +53,18 @@ declare global {
 // NEXT_PUBLIC_ variables are embedded into the client bundle at build time.
 // Trimming also prevents an accidentally copied trailing space from breaking auth.
 const spotifyClientId = process.env.NEXT_PUBLIC_SPOTIFY_CLIENT_ID?.trim();
+const configuredSpotifyRedirectUri =
+  process.env.NEXT_PUBLIC_SPOTIFY_REDIRECT_URI?.trim();
 const appleDeveloperToken = process.env.NEXT_PUBLIC_APPLE_MUSIC_DEVELOPER_TOKEN?.trim();
 let appleMusicKitPromise: Promise<AppleMusicInstance> | null = null;
+
+function isSameOriginUri(uri: string, origin: string): boolean {
+  try {
+    return new URL(uri).origin === origin;
+  } catch {
+    return false;
+  }
+}
 
 function getAppleMusicInstance(developerToken: string): Promise<AppleMusicInstance> {
   if (!appleMusicKitPromise) {
@@ -177,6 +187,8 @@ export default function Home() {
     const expectedState = sessionStorage.getItem("lyricove_spotify_state");
     const redirectUri = sessionStorage.getItem("lyricove_spotify_redirect_uri");
     const returnedState = params.get("state");
+    const expectedRedirectUri =
+      configuredSpotifyRedirectUri || `${window.location.origin}/`;
     window.history.replaceState({}, "", window.location.pathname);
     if (!spotifyClientId) {
       setMessage(
@@ -189,7 +201,8 @@ export default function Home() {
       !expectedState ||
       returnedState !== expectedState ||
       !redirectUri ||
-      redirectUri !== `${window.location.origin}/`
+      redirectUri !== expectedRedirectUri ||
+      !isSameOriginUri(redirectUri, window.location.origin)
     ) {
       sessionStorage.removeItem("lyricove_spotify_verifier");
       sessionStorage.removeItem("lyricove_spotify_state");
@@ -282,7 +295,14 @@ export default function Home() {
       new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))),
     );
     const state = encodeBase64Url(crypto.getRandomValues(new Uint8Array(32)));
-    const redirectUri = `${window.location.origin}/`;
+    const redirectUri =
+      configuredSpotifyRedirectUri || `${window.location.origin}/`;
+    if (!isSameOriginUri(redirectUri, window.location.origin)) {
+      setMessage(
+        "Spotify's redirect URI must use this site's exact domain. Update NEXT_PUBLIC_SPOTIFY_REDIRECT_URI and the Spotify dashboard to match, then redeploy.",
+      );
+      return;
+    }
     sessionStorage.setItem("lyricove_spotify_verifier", verifier);
     sessionStorage.setItem("lyricove_spotify_state", state);
     sessionStorage.setItem("lyricove_spotify_redirect_uri", redirectUri);
