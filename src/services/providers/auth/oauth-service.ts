@@ -65,7 +65,12 @@ export class SpotifyOAuthService {
     url.searchParams.set("state", state);
     url.searchParams.set("scope", this.config.scopes.join(" "));
 
-    return { authorizationUrl: url.toString(), state, codeVerifier: verifier };
+    const authorizationUrl = url.toString();
+    if (typeof window !== "undefined") {
+      window.location.assign(authorizationUrl);
+    }
+
+    return { authorizationUrl, state, codeVerifier: verifier };
   }
 
   async exchangeCode(code: string, codeVerifier: string): Promise<SpotifyTokens> {
