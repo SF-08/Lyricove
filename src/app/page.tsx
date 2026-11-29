@@ -52,6 +52,7 @@ declare global {
 // NEXT_PUBLIC_ variables are embedded into the client bundle at build time.
 // Trimming also prevents an accidentally copied trailing space from breaking auth.
 const spotifyClientId = process.env.NEXT_PUBLIC_SPOTIFY_CLIENT_ID?.trim();
+const spotifyRedirectUri = process.env.NEXT_PUBLIC_SPOTIFY_REDIRECT_URI?.trim();
 const appleDeveloperToken = process.env.NEXT_PUBLIC_APPLE_MUSIC_DEVELOPER_TOKEN?.trim();
 let appleMusicKitPromise: Promise<AppleMusicInstance> | null = null;
 
@@ -179,6 +180,12 @@ export default function Home() {
       );
       return;
     }
+    if (!spotifyRedirectUri) {
+      setMessage(
+        "Spotify redirect is not configured. Set NEXT_PUBLIC_SPOTIFY_REDIRECT_URI in the deployment environment and add that exact URI to Spotify Dashboard > Settings > Redirect URIs.",
+      );
+      return;
+    }
     if (!verifier || !expectedState || returnedState !== expectedState) {
       sessionStorage.removeItem("lyricove_spotify_verifier");
       sessionStorage.removeItem("lyricove_spotify_state");
@@ -188,7 +195,6 @@ export default function Home() {
       return;
     }
 
-    const redirectUri = `${window.location.origin}/`;
     sessionStorage.removeItem("lyricove_spotify_verifier");
     sessionStorage.removeItem("lyricove_spotify_state");
     void fetch("https://accounts.spotify.com/api/token", {
@@ -198,7 +204,7 @@ export default function Home() {
         client_id: spotifyClientId,
         grant_type: "authorization_code",
         code,
-        redirect_uri: redirectUri,
+        redirect_uri: spotifyRedirectUri,
         code_verifier: verifier,
       }),
     })
@@ -265,11 +271,24 @@ export default function Home() {
       );
       return;
     }
-    if (window.location.hostname === "localhost") {
-      const loopbackUrl = new URL(window.location.href);
-      loopbackUrl.hostname = "127.0.0.1";
+    if (!spotifyRedirectUri) {
       setMessage(
-        `Spotify does not accept localhost as a redirect host. Open ${loopbackUrl.origin}/ and register that URL in Spotify Dashboard > Settings > Redirect URIs.`,
+        "Spotify redirect is not configured. Set NEXT_PUBLIC_SPOTIFY_REDIRECT_URI in the environment and add that exact URI to Spotify Dashboard > Settings > Redirect URIs.",
+      );
+      return;
+    }
+    let configuredRedirect: URL;
+    try {
+      configuredRedirect = new URL(spotifyRedirectUri);
+    } catch {
+      setMessage(
+        "NEXT_PUBLIC_SPOTIFY_REDIRECT_URI must be a complete URL, such as https://lyricove.vercel.app/api/auth/spotify/callback.",
+      );
+      return;
+    }
+    if (configuredRedirect.origin !== window.location.origin) {
+      setMessage(
+        `This app is open at ${window.location.origin}, but Spotify is configured to return to ${configuredRedirect.origin}. Set NEXT_PUBLIC_SPOTIFY_REDIRECT_URI to this environment's callback URL and redeploy/restart.`,
       );
       return;
     }
@@ -280,11 +299,10 @@ export default function Home() {
     const state = encodeBase64Url(crypto.getRandomValues(new Uint8Array(32)));
     sessionStorage.setItem("lyricove_spotify_verifier", verifier);
     sessionStorage.setItem("lyricove_spotify_state", state);
-    const redirectUri = `${window.location.origin}/`;
     const params = new URLSearchParams({
       client_id: spotifyClientId,
       response_type: "code",
-      redirect_uri: redirectUri,
+      redirect_uri: spotifyRedirectUri,
       code_challenge_method: "S256",
       code_challenge: challenge,
       state,

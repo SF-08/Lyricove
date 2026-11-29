@@ -32,12 +32,13 @@ project. Leave the build and output settings at their Next.js defaults.
 
 For Spotify, add `NEXT_PUBLIC_SPOTIFY_CLIENT_ID` in Vercel's Environment
 Variables for each environment you deploy (Production and Preview as needed),
-then redeploy. `.env.local` is only for local development and is not deployed.
-The app sends Spotify back to the site's root URL (`https://your-domain/`);
-register that exact URL in Spotify Dashboard > Settings > Redirect URIs. For
-local development, use `http://127.0.0.1:3000/` (not `localhost`, which Spotify
-does not accept). The URI is case-sensitive and must match the value sent
-during both authorization and token exchange.
+and set `NEXT_PUBLIC_SPOTIFY_REDIRECT_URI` to that environment's complete
+callback URL, then redeploy. For example,
+`https://lyricove.vercel.app/api/auth/spotify/callback` in Vercel and
+`http://127.0.0.1:3000/api/auth/spotify/callback` in `.env.local`. Register
+each exact URI in Spotify Dashboard > Settings > Redirect URIs. Spotify
+requires a loopback IP (`127.0.0.1`), not `localhost`, for local HTTP redirects.
+The same configured URI is sent during authorization and token exchange.
 
 The web app uses Next.js, React, and Tailwind CSS v4. Tailwind is loaded from
 `src/app/globals.css` through the PostCSS plugin; no `tailwind.config` file is
