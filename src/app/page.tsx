@@ -27,6 +27,30 @@ export default function Home() {
               The app shell is ready. Music and lyrics integrations are not
               connected yet.
             </p>
+
+            <div className="mt-10 max-w-md rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+              <p className="text-sm font-medium text-slate-200">
+                Connect your music
+              </p>
+              <p className="mt-2 text-sm leading-6 text-slate-500">
+                Choose a provider to bring your currently playing music and
+                lyrics into Lyricove.
+              </p>
+              <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                <a
+                  href="/api/connect/apple-music"
+                  className="inline-flex items-center justify-center rounded-xl bg-white px-4 py-3 text-sm font-medium text-slate-950 transition hover:bg-slate-200"
+                >
+                  Connect Apple Music
+                </a>
+                <a
+                  href="/api/connect/spotify"
+                  className="inline-flex items-center justify-center rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-4 py-3 text-sm font-medium text-emerald-300 transition hover:bg-emerald-400/20"
+                >
+                  Connect Spotify
+                </a>
+              </div>
+            </div>
           </div>
 
           <div className="rounded-3xl border border-white/10 bg-white/[0.04] p-7 shadow-2xl shadow-violet-950/30 sm:p-9">
