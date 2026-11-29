@@ -101,6 +101,8 @@ export default function Home() {
   const [playback, setPlayback] = useState<SpotifyPlayback | null>(null);
   const [position, setPosition] = useState(0);
   const [message, setMessage] = useState("");
+  const [lyrics, setLyrics] = useState("");
+  const [lyricsLoading, setLyricsLoading] = useState(false);
 
   const loadPlayback = useCallback(async (token: string) => {
     try {
@@ -321,6 +323,44 @@ export default function Home() {
 
   const track = playback?.item;
   const duration = track?.duration_ms ?? 0;
+  const trackName = track?.name ?? "";
+  const artistName = track?.artists.map((artist) => artist.name).join(", ") ?? "";
+
+  useEffect(() => {
+    if (!trackName || !artistName) {
+      setLyrics("");
+      setLyricsLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    const query = new URLSearchParams({ q: `${trackName} ${artistName}` });
+    setLyrics("");
+    setLyricsLoading(true);
+
+    void fetch(`https://lrclib.net/api/search?${query.toString()}`, {
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Lyrics request failed");
+        return response.json() as Promise<
+          { plainLyrics?: string | null; syncedLyrics?: string | null }[]
+        >;
+      })
+      .then((results) => {
+        const match = results.find((result) => result.syncedLyrics || result.plainLyrics);
+        setLyrics(match?.syncedLyrics ?? match?.plainLyrics ?? "");
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setLyrics("");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLyricsLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [trackName, artistName]);
+
   const formatTime = (milliseconds: number) => {
     const seconds = Math.floor(milliseconds / 1000);
     return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
@@ -402,9 +442,14 @@ export default function Home() {
                 {track ? track.artists.map((artist) => artist.name).join(", ") : accessToken || appleConnected ? "Nothing is playing right now." : "Connect Spotify or Apple Music to see what is playing."}
               </p>
               <div className="mx-auto h-px max-w-xs bg-white/10" />
-              <p className="text-sm text-slate-600">
-                Live lyrics will appear here
-              </p>
+              <div aria-live="polite" className="max-h-64 overflow-y-auto whitespace-pre-line text-sm leading-7 text-slate-300">
+                {lyricsLoading
+                  ? "Searching for lyrics…"
+                  : lyrics ||
+                    (track
+                      ? "No lyrics found for this track."
+                      : "Lyrics will appear here when music is playing.")}
+              </div>
             </div>
             <div className="mt-10 h-1 overflow-hidden rounded-full bg-white/10">
               <div className="h-full rounded-full bg-violet-400/60" style={{ width: duration ? `${(position / duration) * 100}%` : "0%" }} />
