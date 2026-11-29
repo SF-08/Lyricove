@@ -1,3 +1,7 @@
+declare const process: {
+	env: Record<string, string | undefined>;
+};
+
 const SPOTIFY_AUTHORIZE_URL = "https://accounts.spotify.com/authorize";
 const SPOTIFY_SCOPES = ["user-read-private", "user-read-email"];
 

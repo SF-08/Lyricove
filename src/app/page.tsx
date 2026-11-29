@@ -152,8 +152,15 @@ export default function Home() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const code = params.get("code");
-    if (params.has("error")) {
-      setMessage("Spotify connection was cancelled.");
+    const callbackError = params.get("error");
+    if (callbackError) {
+      sessionStorage.removeItem("lyricove_spotify_verifier");
+      sessionStorage.removeItem("lyricove_spotify_state");
+      setMessage(
+        callbackError === "access_denied"
+          ? "Spotify connection was cancelled."
+          : `Spotify authorization failed: ${callbackError}.`,
+      );
       window.history.replaceState({}, "", window.location.pathname);
       return;
     }
@@ -163,15 +170,27 @@ export default function Home() {
     if (!code) return;
 
     const verifier = sessionStorage.getItem("lyricove_spotify_verifier");
+    const expectedState = sessionStorage.getItem("lyricove_spotify_state");
+    const returnedState = params.get("state");
     window.history.replaceState({}, "", window.location.pathname);
-    if (!verifier || !spotifyClientId) {
+    if (!spotifyClientId) {
       setMessage(
-        "Spotify setup is incomplete. Add NEXT_PUBLIC_SPOTIFY_CLIENT_ID to .env.local, restart the dev server, and register this page's URL in your Spotify app's Redirect URIs.",
+        "Spotify is not configured for this deployment. Add NEXT_PUBLIC_SPOTIFY_CLIENT_ID to the environment for this Vercel environment, then redeploy. For local development, add it to .env.local and restart the dev server.",
+      );
+      return;
+    }
+    if (!verifier || !expectedState || returnedState !== expectedState) {
+      sessionStorage.removeItem("lyricove_spotify_verifier");
+      sessionStorage.removeItem("lyricove_spotify_state");
+      setMessage(
+        "Spotify sign-in could not be verified. Please try connecting again, and make sure this exact page URL is registered as a Spotify Redirect URI.",
       );
       return;
     }
 
-    const redirectUri = `${window.location.origin}${window.location.pathname}`;
+    const redirectUri = `${window.location.origin}/`;
+    sessionStorage.removeItem("lyricove_spotify_verifier");
+    sessionStorage.removeItem("lyricove_spotify_state");
     void fetch("https://accounts.spotify.com/api/token", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -184,16 +203,29 @@ export default function Home() {
       }),
     })
       .then(async (response) => {
-        if (!response.ok) throw new Error("Token exchange failed");
-        return response.json();
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(
+            data.error_description ?? data.error ?? "Spotify rejected the token exchange",
+          );
+        }
+        return data as { access_token?: string };
       })
-      .then((data: { access_token: string }) => {
+      .then((data) => {
+        if (!data.access_token) {
+          throw new Error("Spotify did not return an access token");
+        }
         sessionStorage.setItem("lyricove_spotify_token", data.access_token);
-        sessionStorage.removeItem("lyricove_spotify_verifier");
         setAccessToken(data.access_token);
         setMessage("");
       })
-      .catch(() => setMessage("Spotify could not be connected. Please try again."));
+      .catch((error: unknown) => {
+        const detail =
+          error instanceof Error ? error.message : "Unknown Spotify error";
+        setMessage(
+          `Spotify could not be connected: ${detail}. Check that the Redirect URI exactly matches this site's URL in Spotify Dashboard.`,
+        );
+      });
   }, []);
 
   useEffect(() => {
@@ -229,7 +261,15 @@ export default function Home() {
   async function connectSpotify() {
     if (!spotifyClientId) {
       setMessage(
-        "Spotify is not configured. Add NEXT_PUBLIC_SPOTIFY_CLIENT_ID=your Spotify Client ID to .env.local, restart the dev server, then register this page's URL in Spotify Dashboard > Settings > Redirect URIs.",
+        "Spotify is not configured for this deployment. Add NEXT_PUBLIC_SPOTIFY_CLIENT_ID to Vercel's Environment Variables and redeploy. For local development, add it to .env.local and restart the dev server.",
+      );
+      return;
+    }
+    if (window.location.hostname === "localhost") {
+      const loopbackUrl = new URL(window.location.href);
+      loopbackUrl.hostname = "127.0.0.1";
+      setMessage(
+        `Spotify does not accept localhost as a redirect host. Open ${loopbackUrl.origin}/ and register that URL in Spotify Dashboard > Settings > Redirect URIs.`,
       );
       return;
     }
@@ -237,14 +277,17 @@ export default function Home() {
     const challenge = encodeBase64Url(
       new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))),
     );
+    const state = encodeBase64Url(crypto.getRandomValues(new Uint8Array(32)));
     sessionStorage.setItem("lyricove_spotify_verifier", verifier);
-    const redirectUri = `${window.location.origin}${window.location.pathname}`;
+    sessionStorage.setItem("lyricove_spotify_state", state);
+    const redirectUri = `${window.location.origin}/`;
     const params = new URLSearchParams({
       client_id: spotifyClientId,
       response_type: "code",
       redirect_uri: redirectUri,
       code_challenge_method: "S256",
       code_challenge: challenge,
+      state,
       scope: "user-read-currently-playing user-read-playback-state",
     });
     window.location.assign(`https://accounts.spotify.com/authorize?${params}`);
