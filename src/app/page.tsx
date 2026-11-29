@@ -13,7 +13,9 @@ type SpotifyPlayback = {
   } | null;
 };
 
-const spotifyClientId = process.env.NEXT_PUBLIC_SPOTIFY_CLIENT_ID;
+// NEXT_PUBLIC_ variables are embedded into the client bundle at build time.
+// Trimming also prevents an accidentally copied trailing space from breaking auth.
+const spotifyClientId = process.env.NEXT_PUBLIC_SPOTIFY_CLIENT_ID?.trim();
 
 function encodeBase64Url(bytes: Uint8Array) {
   return btoa(String.fromCharCode(...bytes))
@@ -69,7 +71,9 @@ export default function Home() {
     const verifier = sessionStorage.getItem("lyricove_spotify_verifier");
     window.history.replaceState({}, "", window.location.pathname);
     if (!verifier || !spotifyClientId) {
-      setMessage("Spotify setup is incomplete. Check your client ID and try again.");
+      setMessage(
+        "Spotify setup is incomplete. Add NEXT_PUBLIC_SPOTIFY_CLIENT_ID to .env.local, restart the dev server, and register this page's URL in your Spotify app's Redirect URIs.",
+      );
       return;
     }
 
@@ -115,7 +119,9 @@ export default function Home() {
 
   async function connectSpotify() {
     if (!spotifyClientId) {
-      setMessage("Spotify is not configured. Set NEXT_PUBLIC_SPOTIFY_CLIENT_ID and register this page as a redirect URI in your Spotify app.");
+      setMessage(
+        "Spotify is not configured. Add NEXT_PUBLIC_SPOTIFY_CLIENT_ID=your Spotify Client ID to .env.local, restart the dev server, then register this page's URL in Spotify Dashboard > Settings > Redirect URIs.",
+      );
       return;
     }
     const verifier = encodeBase64Url(crypto.getRandomValues(new Uint8Array(64)));
