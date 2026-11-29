@@ -1,4 +1,147 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+
+type SpotifyPlayback = {
+  is_playing: boolean;
+  progress_ms: number | null;
+  item: {
+    name: string;
+    duration_ms: number;
+    artists: { name: string }[];
+    album: { images: { url: string }[] };
+  } | null;
+};
+
+const spotifyClientId = process.env.NEXT_PUBLIC_SPOTIFY_CLIENT_ID;
+
+function encodeBase64Url(bytes: Uint8Array) {
+  return btoa(String.fromCharCode(...bytes))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+}
+
 export default function Home() {
+  const [accessToken, setAccessToken] = useState("");
+  const [playback, setPlayback] = useState<SpotifyPlayback | null>(null);
+  const [position, setPosition] = useState(0);
+  const [message, setMessage] = useState("");
+
+  const loadPlayback = useCallback(async (token: string) => {
+    try {
+      const response = await fetch("https://api.spotify.com/v1/me/player/currently-playing", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (response.status === 204) {
+        setPlayback(null);
+        setPosition(0);
+        return;
+      }
+      if (response.status === 401) {
+        setAccessToken("");
+        sessionStorage.removeItem("lyricove_spotify_token");
+        setMessage("Your Spotify session expired. Please connect again.");
+        return;
+      }
+      if (!response.ok) throw new Error("Unable to load Spotify playback.");
+      const data: SpotifyPlayback = await response.json();
+      setPlayback(data);
+      setPosition(data.progress_ms ?? 0);
+    } catch {
+      setMessage("Could not load your Spotify playback. Try connecting again.");
+    }
+  }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get("code");
+    if (params.has("error")) {
+      setMessage("Spotify connection was cancelled.");
+      window.history.replaceState({}, "", window.location.pathname);
+      return;
+    }
+
+    const savedToken = sessionStorage.getItem("lyricove_spotify_token");
+    if (savedToken) setAccessToken(savedToken);
+    if (!code) return;
+
+    const verifier = sessionStorage.getItem("lyricove_spotify_verifier");
+    window.history.replaceState({}, "", window.location.pathname);
+    if (!verifier || !spotifyClientId) {
+      setMessage("Spotify setup is incomplete. Check your client ID and try again.");
+      return;
+    }
+
+    const redirectUri = `${window.location.origin}${window.location.pathname}`;
+    void fetch("https://accounts.spotify.com/api/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: spotifyClientId,
+        grant_type: "authorization_code",
+        code,
+        redirect_uri: redirectUri,
+        code_verifier: verifier,
+      }),
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Token exchange failed");
+        return response.json();
+      })
+      .then((data: { access_token: string }) => {
+        sessionStorage.setItem("lyricove_spotify_token", data.access_token);
+        sessionStorage.removeItem("lyricove_spotify_verifier");
+        setAccessToken(data.access_token);
+        setMessage("");
+      })
+      .catch(() => setMessage("Spotify could not be connected. Please try again."));
+  }, []);
+
+  useEffect(() => {
+    if (!accessToken) return;
+    void loadPlayback(accessToken);
+    const interval = window.setInterval(() => void loadPlayback(accessToken), 8000);
+    return () => window.clearInterval(interval);
+  }, [accessToken, loadPlayback]);
+
+  useEffect(() => {
+    if (!playback?.is_playing) return;
+    const interval = window.setInterval(() => {
+      setPosition((current) => Math.min(current + 1000, playback.item?.duration_ms ?? current));
+    }, 1000);
+    return () => window.clearInterval(interval);
+  }, [playback]);
+
+  async function connectSpotify() {
+    if (!spotifyClientId) {
+      setMessage("Spotify is not configured. Set NEXT_PUBLIC_SPOTIFY_CLIENT_ID and register this page as a redirect URI in your Spotify app.");
+      return;
+    }
+    const verifier = encodeBase64Url(crypto.getRandomValues(new Uint8Array(64)));
+    const challenge = encodeBase64Url(
+      new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))),
+    );
+    sessionStorage.setItem("lyricove_spotify_verifier", verifier);
+    const redirectUri = `${window.location.origin}${window.location.pathname}`;
+    const params = new URLSearchParams({
+      client_id: spotifyClientId,
+      response_type: "code",
+      redirect_uri: redirectUri,
+      code_challenge_method: "S256",
+      code_challenge: challenge,
+      scope: "user-read-currently-playing user-read-playback-state",
+    });
+    window.location.assign(`https://accounts.spotify.com/authorize?${params}`);
+  }
+
+  const track = playback?.item;
+  const duration = track?.duration_ms ?? 0;
+  const formatTime = (milliseconds: number) => {
+    const seconds = Math.floor(milliseconds / 1000);
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+  };
+
   return (
     <main className="min-h-screen bg-slate-950 px-6 py-10 text-slate-100 sm:px-10">
       <div className="mx-auto flex min-h-[calc(100vh-5rem)] max-w-5xl flex-col">
@@ -23,9 +166,9 @@ export default function Home() {
               Lyricove is getting ready to bring live, synchronised lyrics into
               one calm, focused listening space.
             </p>
-            <p className="mt-8 text-sm text-slate-500">
-              The app shell is ready. Music and lyrics integrations are not
-              connected yet.
+              <p className="mt-8 text-sm text-slate-500">
+              Connect Spotify to see your currently playing music here. Live
+              lyrics are not connected yet.
             </p>
 
             <div className="mt-10 max-w-md rounded-2xl border border-white/10 bg-white/[0.03] p-5">
@@ -43,13 +186,15 @@ export default function Home() {
                 >
                   Connect Apple Music
                 </a>
-                <a
-                  href="/api/auth/spotify"
+                <button
+                  type="button"
+                  onClick={connectSpotify}
                   className="inline-flex items-center justify-center rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-4 py-3 text-sm font-medium text-emerald-300 transition hover:bg-emerald-400/20"
-         >
+                >
                   Connect Spotify
-                </a>
+                </button>
               </div>
+              {message && <p role="status" className="mt-4 text-sm text-amber-300">{message}</p>}
             </div>
           </div>
 
@@ -60,15 +205,17 @@ export default function Home() {
               </span>
               <span className="flex items-center gap-2 text-xs text-slate-500">
                 <span className="size-2 rounded-full bg-slate-600" />
-                Not connected
+                {accessToken ? (playback?.is_playing ? "Playing" : "Connected") : "Not connected"}
               </span>
             </div>
             <div className="space-y-5 text-center">
-              <p className="text-xl font-medium text-white">
-                Let the lyrics find you
-              </p>
+              {track?.album.images[0]?.url && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={track.album.images[0].url} alt="Album cover" className="mx-auto size-40 rounded-2xl object-cover" />
+              )}
+              <p className="text-xl font-medium text-white">{track?.name ?? "Let the music find you"}</p>
               <p className="text-slate-500">
-                Connect a music provider to get started.
+                {track ? track.artists.map((artist) => artist.name).join(", ") : accessToken ? "Nothing is playing right now." : "Connect Spotify to see what is playing."}
               </p>
               <div className="mx-auto h-px max-w-xs bg-white/10" />
               <p className="text-sm text-slate-600">
@@ -76,11 +223,11 @@ export default function Home() {
               </p>
             </div>
             <div className="mt-10 h-1 overflow-hidden rounded-full bg-white/10">
-              <div className="h-full w-1/4 rounded-full bg-violet-400/60" />
+              <div className="h-full rounded-full bg-violet-400/60" style={{ width: duration ? `${(position / duration) * 100}%` : "0%" }} />
             </div>
             <div className="mt-3 flex justify-between text-xs text-slate-600">
-              <span>--:--</span>
-              <span>--:--</span>
+              <span>{track ? formatTime(position) : "--:--"}</span>
+              <span>{track ? formatTime(duration) : "--:--"}</span>
             </div>
           </div>
         </section>
