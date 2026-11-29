@@ -22,6 +22,13 @@ npm run typecheck
 npm run build
 ```
 
+## Deploying to Vercel
+
+Import the repository with the **Next.js** framework preset and set the
+**Root Directory** to `.` (the repository root), where `package.json` lives.
+Do not set it to `src`; `src/app` is the Next.js app directory, not a separate
+project. Leave the build and output settings at their Next.js defaults.
+
 The web app uses Next.js, React, and Tailwind CSS v4. Tailwind is loaded from
 `src/app/globals.css` through the PostCSS plugin; no `tailwind.config` file is
 needed for the default setup. Music-provider, lyrics, and authentication
