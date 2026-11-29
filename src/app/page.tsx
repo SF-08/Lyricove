@@ -44,9 +44,9 @@ export default function Home() {
                   Connect Apple Music
                 </a>
                 <a
-                  href="https://accounts.spotify.com/authorize?client_id=YOUR_CLIENT_ID&response_type=code&redirect_uri=YOUR_REDIRECT_URI&scope=user-read-private%20user-read-email&state=YOUR_STATE&code_challenge_method=S256&code_challenge=YOUR_CODE_CHALLENGE"
+                  href="/api/auth/spotify"
                   className="inline-flex items-center justify-center rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-4 py-3 text-sm font-medium text-emerald-300 transition hover:bg-emerald-400/20"
-                >
+         >
                   Connect Spotify
                 </a>
               </div>
