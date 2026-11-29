@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   title: "Lyricove — Live lyrics, always in view",
   description: "A lyrics companion for the music you love.",
   icons: {
-    icon: "/logo.svg",
+    icon: "/lyricove-favicon-250x150.svg",
   },
 };
 
