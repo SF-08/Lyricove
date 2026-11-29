@@ -38,13 +38,13 @@ export default function Home() {
               </p>
               <div className="mt-5 grid gap-3 sm:grid-cols-2">
                 <a
-                  href="/api/connect/apple-music"
+                  href="/services/providers/apple-provider.ts"
                   className="inline-flex items-center justify-center rounded-xl bg-white px-4 py-3 text-sm font-medium text-slate-950 transition hover:bg-slate-200"
                 >
                   Connect Apple Music
                 </a>
                 <a
-                  href="/api/connect/spotify"
+                  href="/services/providers/spotify-provider.ts"
                   className="inline-flex items-center justify-center rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-4 py-3 text-sm font-medium text-emerald-300 transition hover:bg-emerald-400/20"
                 >
                   Connect Spotify
