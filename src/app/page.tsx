@@ -13,9 +13,80 @@ type SpotifyPlayback = {
   } | null;
 };
 
+type AppleMusicItem = {
+  name?: string;
+  title?: string;
+  artistName?: string;
+  artist?: string;
+  durationInMillis?: number;
+  playbackDuration?: number;
+  artwork?: { url?: string };
+  attributes?: {
+    name?: string;
+    artistName?: string;
+    durationInMillis?: number;
+    artwork?: { url?: string };
+  };
+};
+
+type AppleMusicInstance = {
+  authorize: () => Promise<string>;
+  isAuthorized: boolean;
+  nowPlayingItem: AppleMusicItem | null;
+  playbackState: number;
+  currentPlaybackTime: number;
+};
+
+type AppleMusicKit = {
+  configure: (options: { developerToken: string; app: { name: string; build: string } }) => Promise<unknown>;
+  getInstance: () => AppleMusicInstance;
+  PlaybackStates?: { playing: number };
+};
+
+declare global {
+  interface Window {
+    MusicKit?: AppleMusicKit;
+  }
+}
+
 // NEXT_PUBLIC_ variables are embedded into the client bundle at build time.
 // Trimming also prevents an accidentally copied trailing space from breaking auth.
 const spotifyClientId = process.env.NEXT_PUBLIC_SPOTIFY_CLIENT_ID?.trim();
+const appleDeveloperToken = process.env.NEXT_PUBLIC_APPLE_MUSIC_DEVELOPER_TOKEN?.trim();
+let appleMusicKitPromise: Promise<AppleMusicInstance> | null = null;
+
+function getAppleMusicInstance(developerToken: string): Promise<AppleMusicInstance> {
+  if (!appleMusicKitPromise) {
+    appleMusicKitPromise = new Promise<AppleMusicInstance>((resolve, reject) => {
+      const configure = async () => {
+        try {
+          const musicKit = window.MusicKit;
+          if (!musicKit) throw new Error("MusicKit did not load");
+          await musicKit.configure({
+            developerToken,
+            app: { name: "Lyricove", build: "1.0.0" },
+          });
+          resolve(musicKit.getInstance());
+        } catch (error) {
+          reject(error);
+        }
+      };
+
+      if (window.MusicKit) {
+        void configure();
+        return;
+      }
+
+      const script = document.createElement("script");
+      script.src = "https://js-cdn.music.apple.com/musickit/v3/musickit.js";
+      script.async = true;
+      script.onload = () => void configure();
+      script.onerror = () => reject(new Error("Could not load MusicKit"));
+      document.head.appendChild(script);
+    });
+  }
+  return appleMusicKitPromise;
+}
 
 function encodeBase64Url(bytes: Uint8Array) {
   return btoa(String.fromCharCode(...bytes))
@@ -26,6 +97,7 @@ function encodeBase64Url(bytes: Uint8Array) {
 
 export default function Home() {
   const [accessToken, setAccessToken] = useState("");
+  const [appleConnected, setAppleConnected] = useState(false);
   const [playback, setPlayback] = useState<SpotifyPlayback | null>(null);
   const [position, setPosition] = useState(0);
   const [message, setMessage] = useState("");
@@ -53,6 +125,28 @@ export default function Home() {
     } catch {
       setMessage("Could not load your Spotify playback. Try connecting again.");
     }
+  }, []);
+
+  const loadApplePlayback = useCallback((music: AppleMusicInstance) => {
+    const item = music.nowPlayingItem;
+    if (!item) {
+      setPlayback(null);
+      setPosition(0);
+      return;
+    }
+    const attributes = item.attributes ?? item;
+    const artworkUrl = attributes.artwork?.url?.replace("{w}", "600").replace("{h}", "600");
+    setPlayback({
+      is_playing: music.playbackState === (window.MusicKit?.PlaybackStates?.playing ?? 2),
+      progress_ms: Math.round(music.currentPlaybackTime * 1000),
+      item: {
+        name: attributes.name ?? item.title ?? item.name ?? "Unknown track",
+        duration_ms: attributes.durationInMillis ?? item.durationInMillis ?? Math.round((item.playbackDuration ?? 0) * 1000),
+        artists: [{ name: attributes.artistName ?? item.artistName ?? item.artist ?? "Unknown artist" }],
+        album: { images: artworkUrl ? [{ url: artworkUrl }] : [] },
+      },
+    });
+    setPosition(Math.round(music.currentPlaybackTime * 1000));
   }, []);
 
   useEffect(() => {
@@ -110,6 +204,21 @@ export default function Home() {
   }, [accessToken, loadPlayback]);
 
   useEffect(() => {
+    if (!appleConnected || !appleDeveloperToken) return;
+    let music: AppleMusicInstance | undefined;
+    let interval: number | undefined;
+    void getAppleMusicInstance(appleDeveloperToken).then((instance) => {
+      music = instance;
+      loadApplePlayback(instance);
+      interval = window.setInterval(() => loadApplePlayback(instance), 2000);
+    }).catch(() => setMessage("Could not load your Apple Music playback. Try connecting again."));
+    return () => {
+      if (interval !== undefined) window.clearInterval(interval);
+      music = undefined;
+    };
+  }, [appleConnected, loadApplePlayback]);
+
+  useEffect(() => {
     if (!playback?.is_playing) return;
     const interval = window.setInterval(() => {
       setPosition((current) => Math.min(current + 1000, playback.item?.duration_ms ?? current));
@@ -139,6 +248,22 @@ export default function Home() {
       scope: "user-read-currently-playing user-read-playback-state",
     });
     window.location.assign(`https://accounts.spotify.com/authorize?${params}`);
+  }
+
+  async function connectAppleMusic() {
+    if (!appleDeveloperToken) {
+      setMessage("Apple Music is not configured. Add NEXT_PUBLIC_APPLE_MUSIC_DEVELOPER_TOKEN to .env.local and restart the dev server.");
+      return;
+    }
+    try {
+      const music = await getAppleMusicInstance(appleDeveloperToken);
+      if (!music.isAuthorized) await music.authorize();
+      setAppleConnected(true);
+      setMessage("");
+      loadApplePlayback(music);
+    } catch {
+      setMessage("Apple Music could not be connected. Please try again.");
+    }
   }
 
   const track = playback?.item;
@@ -186,12 +311,13 @@ export default function Home() {
                 lyrics into Lyricove.
               </p>
               <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                <a
-                  href="/services/providers/apple-provider.ts"
+                <button
+                  type="button"
+                  onClick={connectAppleMusic}
                   className="inline-flex items-center justify-center rounded-xl bg-white px-4 py-3 text-sm font-medium text-slate-950 transition hover:bg-slate-200"
                 >
                   Connect Apple Music
-                </a>
+                </button>
                 <button
                   type="button"
                   onClick={connectSpotify}
@@ -211,7 +337,7 @@ export default function Home() {
               </span>
               <span className="flex items-center gap-2 text-xs text-slate-500">
                 <span className="size-2 rounded-full bg-slate-600" />
-                {accessToken ? (playback?.is_playing ? "Playing" : "Connected") : "Not connected"}
+                {accessToken || appleConnected ? (playback?.is_playing ? "Playing" : "Connected") : "Not connected"}
               </span>
             </div>
             <div className="space-y-5 text-center">
@@ -221,7 +347,7 @@ export default function Home() {
               )}
               <p className="text-xl font-medium text-white">{track?.name ?? "Let the music find you"}</p>
               <p className="text-slate-500">
-                {track ? track.artists.map((artist) => artist.name).join(", ") : accessToken ? "Nothing is playing right now." : "Connect Spotify to see what is playing."}
+                {track ? track.artists.map((artist) => artist.name).join(", ") : accessToken || appleConnected ? "Nothing is playing right now." : "Connect Spotify or Apple Music to see what is playing."}
               </p>
               <div className="mx-auto h-px max-w-xs bg-white/10" />
               <p className="text-sm text-slate-600">
