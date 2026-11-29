@@ -402,17 +402,10 @@ export default function Home() {
                 Connect your music
               </p>
               <p className="mt-2 text-sm leading-6 text-slate-500">
-                Choose a provider to bring your currently playing music and
+                Connect Spotify to bring your currently playing music and
                 lyrics into Lyricove.
               </p>
-              <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                <button
-                  type="button"
-                  onClick={connectAppleMusic}
-                  className="inline-flex items-center justify-center rounded-xl bg-white px-4 py-3 text-sm font-medium text-slate-950 transition hover:bg-slate-200"
-                >
-                  Connect Apple Music
-                </button>
+              <div className="mt-5">
                 <button
                   type="button"
                   onClick={accessToken ? disconnectSpotify : connectSpotify}
