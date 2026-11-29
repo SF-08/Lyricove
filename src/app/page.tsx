@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { parseSyncedLyrics } from "@/lib/parse-synced-lyrics";
+import { useCallback, useEffect, useState } from "react";
+import { stripLyricTimestamps } from "@/lib/strip-lyric-timestamps";
 
 type SpotifyPlayback = {
   is_playing: boolean;
@@ -104,8 +104,6 @@ export default function Home() {
   const [message, setMessage] = useState("");
   const [lyrics, setLyrics] = useState("");
   const [lyricsLoading, setLyricsLoading] = useState(false);
-  const lyricsContainerRef = useRef<HTMLDivElement>(null);
-  const activeLyricRef = useRef<HTMLParagraphElement>(null);
 
   const loadPlayback = useCallback(async (token: string) => {
     try {
@@ -328,33 +326,7 @@ export default function Home() {
   const duration = track?.duration_ms ?? 0;
   const trackName = track?.name ?? "";
   const artistName = track?.artists.map((artist) => artist.name).join(", ") ?? "";
-  const syncedLyrics = useMemo(() => parseSyncedLyrics(lyrics), [lyrics]);
-  const activeLyricIndex = useMemo(() => {
-    let activeIndex = -1;
-    for (let index = 0; index < syncedLyrics.length; index += 1) {
-      if (syncedLyrics[index].timeMs > position) break;
-      activeIndex = index;
-    }
-    return activeIndex;
-  }, [position, syncedLyrics]);
-
-  useEffect(() => {
-    const container = lyricsContainerRef.current;
-    const activeLine = activeLyricRef.current;
-    if (!container || !activeLine) return;
-
-    const containerBounds = container.getBoundingClientRect();
-    const lineBounds = activeLine.getBoundingClientRect();
-    container.scrollTo({
-      top:
-        container.scrollTop +
-        lineBounds.top -
-        containerBounds.top -
-        container.clientHeight / 2 +
-        lineBounds.height / 2,
-      behavior: "smooth",
-    });
-  }, [activeLyricIndex]);
+  const displayLyrics = stripLyricTimestamps(lyrics);
 
   useEffect(() => {
     if (!trackName || !artistName) {
@@ -473,35 +445,14 @@ export default function Home() {
               </p>
               <div className="mx-auto h-px max-w-xs bg-white/10" />
               <div
-                ref={lyricsContainerRef}
                 aria-label="Song lyrics"
                 aria-live="polite"
-                className="max-h-64 overflow-y-auto scroll-smooth text-sm leading-7"
+                className="max-h-64 overflow-y-auto whitespace-pre-line text-sm leading-7 text-slate-300"
               >
                 {lyricsLoading ? (
                   <p className="text-slate-400">Searching for lyrics…</p>
-                ) : syncedLyrics.length > 0 ? (
-                  <div className="space-y-3 py-20 text-center">
-                    {syncedLyrics.map((line, index) => (
-                      <p
-                        key={`${line.timeMs}-${index}`}
-                        ref={index === activeLyricIndex ? activeLyricRef : null}
-                        aria-current={index === activeLyricIndex ? "true" : undefined}
-                        className={
-                          index === activeLyricIndex
-                            ? "text-lg font-semibold text-violet-200 transition-colors"
-                            : index > activeLyricIndex &&
-                                index <= activeLyricIndex + 2
-                              ? "text-slate-400 transition-colors"
-                              : "text-slate-600 transition-colors"
-                        }
-                      >
-                        {line.text}
-                      </p>
-                    ))}
-                  </div>
-                ) : lyrics ? (
-                  <p className="whitespace-pre-line text-slate-300">{lyrics}</p>
+                ) : displayLyrics ? (
+                  displayLyrics
                 ) : (
                   <p className="text-slate-400">
                     {track
@@ -510,11 +461,6 @@ export default function Home() {
                   </p>
                 )}
               </div>
-              {syncedLyrics.length > 0 && (
-                <p className="mt-3 text-xs text-slate-600">
-                  Synced to playback · next lines appear below
-                </p>
-              )}
             </div>
             <div className="mt-10 h-1 overflow-hidden rounded-full bg-white/10">
               <div className="h-full rounded-full bg-violet-400/60" style={{ width: duration ? `${(position / duration) * 100}%` : "0%" }} />
