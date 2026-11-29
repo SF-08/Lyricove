@@ -185,9 +185,11 @@ Complete cross-platform testing.
 Prepare for public release.
 Getting Started
 
-The project is currently in its planning and architecture stage.
-
-Installation instructions and development scripts will be added once the initial application structure is established.
+The web app is an early Next.js and React starter. To run it locally, install
+Node.js 20.9 or newer, then run `npm install` followed by `npm run dev`.
+Tailwind CSS v4 is configured through PostCSS and `src/app/globals.css`.
+Music-provider, lyrics, and authentication integrations remain planned and
+are not connected yet.
 
 Music & Lyrics Integrations
 
