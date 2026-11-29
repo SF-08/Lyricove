@@ -14,13 +14,11 @@ export async function GET(request: Request): Promise<Response> {
 
 	const state = crypto.randomUUID();
 	const authorizationUrl = new URL(SPOTIFY_AUTHORIZE_URL);
-	authorizationUrl.search = new URLSearchParams({
-		client_id: clientId,
-		response_type: "code",
-		redirect_uri: redirectUri,
-		scope: SPOTIFY_SCOPES.join(" "),
-		state,
-	}).toString();
+	authorizationUrl.searchParams.set("client_id", clientId);
+	authorizationUrl.searchParams.set("response_type", "code");
+	authorizationUrl.searchParams.set("redirect_uri", redirectUri);
+	authorizationUrl.searchParams.set("scope", SPOTIFY_SCOPES.join(" "));
+	authorizationUrl.searchParams.set("state", state);
 
 	const response = Response.redirect(authorizationUrl);
 	response.headers.append(
