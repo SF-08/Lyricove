@@ -83,7 +83,3 @@ Contributions are welcome.
 5. Open a pull request.
 
 Please keep changes focused and follow the project's existing code style.
-
-## License
-
-License information has not yet been specified. Add a `LICENSE` file to define the terms for using, modifying, and distributing this project.
